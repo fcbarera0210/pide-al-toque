@@ -1,6 +1,9 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { getCurrentUserLocal } from '@/lib/local'
+import { isAdminUser } from '@/lib/auth-helpers'
 import NavMenu from './NavMenu'
+import { LocalsProvider } from './locals-context'
 
 export default async function AdminLayout({
   children,
@@ -14,12 +17,24 @@ export default async function AdminLayout({
     redirect('/login')
   }
 
+  // Obtener el local del usuario
+  const local = await getCurrentUserLocal()
+
+  if (!local) {
+    redirect('/login')
+  }
+
+  // Verificar si es admin
+  const isAdmin = await isAdminUser()
+
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-black">
-      <NavMenu />
-      <main className="mx-auto max-w-7xl p-4 sm:p-6">
-        {children}
-      </main>
+      <LocalsProvider local={local}>
+        <NavMenu isAdmin={isAdmin} />
+        <main className="mx-auto max-w-7xl p-4 sm:p-6">
+          {children}
+        </main>
+      </LocalsProvider>
     </div>
   )
 }

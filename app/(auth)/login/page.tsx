@@ -86,6 +86,15 @@ export default function LoginPage() {
             {loading ? 'Iniciando sesión...' : 'Iniciar Sesión'}
           </button>
         </form>
+
+        <div className="mt-4 text-center">
+          <a 
+            href="/register" 
+            className="text-sm text-green-600 hover:text-green-700 dark:text-green-400"
+          >
+            ¿No tienes cuenta? Regístrate con código de invitación
+          </a>
+        </div>
       </div>
     </div>
   )

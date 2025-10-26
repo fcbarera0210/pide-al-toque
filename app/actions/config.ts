@@ -2,28 +2,32 @@
 
 import { query } from '@/lib/db'
 
-export async function getLocalConfig() {
+export async function getLocalConfig(localId: string) {
   try {
-    const result = await query('SELECT * FROM "LocalConfig" LIMIT 1')
-    if (result.rows.length > 0) {
-      const config = result.rows[0]
-      return {
-        nombre: config.nombre || '',
-        whatsapp: config.whatsapp || '',
-        metodosPago: typeof config.metodosPago === 'string' ? JSON.parse(config.metodosPago) : config.metodosPago || [],
-        zonaEntrega: config.zonaEntrega || '',
-        horarios: config.horarios || '',
-        templateWsp: config.templateWsp || '',
-      }
+    const result = await query('SELECT * FROM "Local" WHERE id = $1', [localId])
+    
+    if (result.rows.length === 0) {
+      return null
     }
-    return null
+    
+    const local = result.rows[0]
+    const metodosPago = typeof local.metodosPago === 'string' ? JSON.parse(local.metodosPago) : local.metodosPago
+    
+    return {
+      nombre: local.nombre,
+      whatsapp: local.whatsapp,
+      metodosPago: metodosPago || [],
+      zonaEntrega: local.zonaEntrega || '',
+      horarios: local.horarios || '',
+      templateWsp: local.templateWsp || '',
+    }
   } catch (error) {
     console.error('Error cargando configuración:', error)
     return null
   }
 }
 
-export async function saveLocalConfig(data: {
+export async function saveLocalConfig(localId: string, data: {
   nombre: string
   whatsapp: string
   metodosPago: string[]
@@ -35,16 +39,17 @@ export async function saveLocalConfig(data: {
     const metodosPagoJson = JSON.stringify(data.metodosPago)
     
     const result = await query(`
-      INSERT INTO "LocalConfig" (id, nombre, whatsapp, "metodosPago", "zonaEntrega", horarios, "templateWsp", "createdAt", "updatedAt")
-      VALUES ('1', $1, $2, $3::json, $4, $5, $6, NOW(), NOW())
-      ON CONFLICT (id) DO UPDATE SET
+      UPDATE "Local" 
+      SET 
         nombre = $1,
         whatsapp = $2,
-        "metodosPago" = $3::json,
+        "metodosPago" = $3::jsonb,
         "zonaEntrega" = $4,
         horarios = $5,
         "templateWsp" = $6,
         "updatedAt" = NOW()
+      WHERE id = $7
+      RETURNING *
     `, [
       data.nombre,
       data.whatsapp,
@@ -52,7 +57,12 @@ export async function saveLocalConfig(data: {
       data.zonaEntrega,
       data.horarios,
       data.templateWsp,
+      localId,
     ])
+
+    if (result.rows.length === 0) {
+      return { error: 'Local no encontrado' }
+    }
 
     return { success: true }
   } catch (error) {
@@ -60,4 +70,3 @@ export async function saveLocalConfig(data: {
     return { error: 'Error al guardar la configuración' }
   }
 }
-

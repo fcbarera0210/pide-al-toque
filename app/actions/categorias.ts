@@ -2,9 +2,9 @@
 
 import { query } from '@/lib/db'
 
-export async function getCategorias() {
+export async function getCategorias(localId: string) {
   try {
-    const result = await query('SELECT * FROM "Categoria" ORDER BY nombre ASC')
+    const result = await query('SELECT * FROM "Categoria" WHERE "localId" = $1 ORDER BY nombre ASC', [localId])
     return { categorias: result.rows }
   } catch (error) {
     console.error('Error cargando categorías:', error)
@@ -12,17 +12,17 @@ export async function getCategorias() {
   }
 }
 
-export async function createCategoria(nombre: string) {
+export async function createCategoria(localId: string, nombre: string) {
   try {
     if (!nombre || nombre.trim() === '') {
       return { error: 'El nombre de la categoría es obligatorio' }
     }
 
     const result = await query(`
-      INSERT INTO "Categoria" (id, nombre, "createdAt", "updatedAt")
-      VALUES (gen_random_uuid()::text, $1, NOW(), NOW())
+      INSERT INTO "Categoria" (id, "localId", nombre, "createdAt", "updatedAt")
+      VALUES (gen_random_uuid()::text, $1, $2, NOW(), NOW())
       RETURNING *
-    `, [nombre.trim()])
+    `, [localId, nombre.trim()])
 
     return { categoria: result.rows[0], success: true }
   } catch (error) {
@@ -31,7 +31,7 @@ export async function createCategoria(nombre: string) {
   }
 }
 
-export async function updateCategoria(id: string, nombre: string) {
+export async function updateCategoria(localId: string, id: string, nombre: string) {
   try {
     if (!nombre || nombre.trim() === '') {
       return { error: 'El nombre de la categoría es obligatorio' }
@@ -40,9 +40,9 @@ export async function updateCategoria(id: string, nombre: string) {
     const result = await query(`
       UPDATE "Categoria" 
       SET nombre = $1, "updatedAt" = NOW()
-      WHERE id = $2
+      WHERE id = $2 AND "localId" = $3
       RETURNING *
-    `, [nombre.trim(), id])
+    `, [nombre.trim(), id, localId])
 
     if (result.rows.length === 0) {
       return { error: 'Categoría no encontrada' }
@@ -55,7 +55,7 @@ export async function updateCategoria(id: string, nombre: string) {
   }
 }
 
-export async function deleteCategoria(id: string) {
+export async function deleteCategoria(localId: string, id: string) {
   try {
     // Verificar si hay productos asociados
     const productos = await query('SELECT COUNT(*) as count FROM "Producto" WHERE "categoriaId" = $1', [id])
@@ -64,7 +64,7 @@ export async function deleteCategoria(id: string) {
       return { error: 'No se puede eliminar la categoría porque tiene productos asociados' }
     }
 
-    const result = await query('DELETE FROM "Categoria" WHERE id = $1 RETURNING *', [id])
+    const result = await query('DELETE FROM "Categoria" WHERE id = $1 AND "localId" = $2 RETURNING *', [id, localId])
 
     if (result.rows.length === 0) {
       return { error: 'Categoría no encontrada' }
@@ -76,4 +76,3 @@ export async function deleteCategoria(id: string) {
     return { error: 'Error al eliminar la categoría' }
   }
 }
-

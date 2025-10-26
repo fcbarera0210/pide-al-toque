@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { getLocalConfig, saveLocalConfig } from '@/app/actions/config'
+import { useLocal } from '../locals-context'
 
 interface LocalConfig {
   nombre: string
@@ -13,6 +14,7 @@ interface LocalConfig {
 }
 
 export default function ConfiguracionPage() {
+  const { local } = useLocal()
   const [config, setConfig] = useState<LocalConfig>({
     nombre: '',
     whatsapp: '',
@@ -26,13 +28,17 @@ export default function ConfiguracionPage() {
   const [message, setMessage] = useState('')
 
   useEffect(() => {
-    loadConfig()
-  }, [])
+    if (local?.id) {
+      loadConfig()
+    }
+  }, [local?.id])
 
   const loadConfig = async () => {
+    if (!local?.id) return
+    
     setLoading(true)
     try {
-      const data = await getLocalConfig()
+      const data = await getLocalConfig(local.id)
       if (data) {
         setConfig(data)
         setMessage('✓ Configuración cargada desde la base de datos')
@@ -51,10 +57,12 @@ export default function ConfiguracionPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!local?.id) return
+    
     setSaving(true)
     setMessage('')
 
-    const result = await saveLocalConfig(config)
+    const result = await saveLocalConfig(local.id, config)
     
     if (result.success) {
       setMessage('✓ Configuración guardada correctamente')

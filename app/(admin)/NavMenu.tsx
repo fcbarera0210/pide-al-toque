@@ -4,7 +4,11 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { signOutAction } from '@/app/actions/auth'
 
-export default function NavMenu() {
+interface NavMenuProps {
+  isAdmin: boolean
+}
+
+export default function NavMenu({ isAdmin }: NavMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
 
   return (
@@ -43,6 +47,14 @@ export default function NavMenu() {
               >
                 Configuración
               </Link>
+              {isAdmin && (
+                <Link
+                  href="/usuarios"
+                  className="text-sm font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+                >
+                  Usuarios
+                </Link>
+              )}
             </div>
           </div>
 
@@ -126,6 +138,15 @@ export default function NavMenu() {
               >
                 Configuración
               </Link>
+              {isAdmin && (
+                <Link
+                  href="/usuarios"
+                  onClick={() => setIsOpen(false)}
+                  className="block rounded-md px-3 py-2 text-base font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                >
+                  Usuarios
+                </Link>
+              )}
               <div className="border-t border-zinc-200 pt-1 dark:border-zinc-800">
                 <form action={signOutAction}>
                   <button

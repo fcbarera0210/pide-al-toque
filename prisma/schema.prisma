@@ -2,8 +2,7 @@
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
 generator client {
-  provider = "prisma-client"
-  output   = "../node_modules/.prisma/client"
+  provider = "prisma-client-js"
 }
 
 datasource db {
@@ -12,58 +11,85 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(cuid())
+  id        String   @id @default(uuid())
   email     String   @unique
   password  String
+  role      String?  @default("ADMIN")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  
+  locals Local[] // Usuario puede tener múltiples locales (futuro)
 }
 
-model LocalConfig {
-  id             String   @id @default(cuid())
-  nombre         String
-  whatsapp       String
-  metodosPago    Json     @default("[]")
-  zonaEntrega    String?
-  horarios       String?
-  templateWsp    String   @default("")
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+model Local {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id])
+  slug         String   @unique // URL única del local
+  nombre       String
+  whatsapp     String
+  metodosPago  Json     @default("[]") // Array de métodos de pago
+  zonaEntrega  String?
+  horarios     String?
+  templateWsp  String   @default("¡Hola! Mi nombre es [NOMBRE]\n\n📝 Pedido:\n[PEDIDO]\n\n💰 Total: $[TOTAL]\n📍 Dirección: [DIRECCION]\n📱 Teléfono: [TELEFONO]\n💳 Método de pago: [METODO]\n📋 Notas: [NOTAS]")
+  activo       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  
+  categorias Categoria[]
+  productos Producto[]
+  pedidos   Pedido[]
 }
 
 model Categoria {
-  id          String     @id @default(cuid())
-  nombre      String
-  descripcion String?
-  color       String?
-  productos   Producto[]
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  id        String   @id @default(uuid())
+  localId   String
+  local     Local    @relation(fields: [localId], references: [id])
+  nombre    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  productos Producto[]
 }
 
 model Producto {
-  id          String     @id @default(cuid())
+  id          String   @id @default(uuid())
+  localId     String
+  local       Local    @relation(fields: [localId], references: [id])
+  categoriaId String?
+  categoria   Categoria? @relation(fields: [categoriaId], references: [id])
   nombre      String
   descripcion String?
   precio      Float
   imagen      String?
-  stock       Boolean    @default(true)
-  categoriaId String
-  categoria   Categoria  @relation(fields: [categoriaId], references: [id])
-  camposExtra Json?
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  stock       Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model Pedido {
-  id        String   @id @default(cuid())
-  nombre    String
-  direccion String
-  telefono  String
-  notas     String?
-  total     Float
-  estado    String   @default("pendiente")
-  items     Json
+  id            String   @id @default(uuid())
+  localId       String
+  local         Local    @relation(fields: [localId], references: [id])
+  nombreCliente String
+  telefono      String
+  direccion     String
+  metodoPago    String
+  total         Float
+  productos     Json     // Array de productos
+  notas         String?
+  estado        String   @default("Pendiente") // Pendiente, Confirmado, Preparando, Entregado, Cancelado
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Invitation {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  email     String?
+  used      Boolean  @default(false)
+  usedById  String?  // ID del usuario que usó la invitación
+  expiresAt DateTime
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }

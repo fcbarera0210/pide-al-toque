@@ -6,6 +6,8 @@ Sistema de pedidos online para locales comerciales con integración a WhatsApp. 
 
 ### Panel Administrativo
 - 🔐 **Autenticación segura** con sistema de login
+- 🎫 **Sistema de invitaciones** para crear nuevos usuarios
+- 👥 **Gestión de usuarios** (solo para admins)
 - 📊 **Dashboard** con estadísticas del local
 - ⚙️ **Configuración del local**: nombre, WhatsApp, métodos de pago, zona de entrega, horarios
 - 📝 **Gestión de categorías**: CRUD completo con validación
@@ -129,11 +131,12 @@ pide-al-toque/
 
 ### Esquema
 
-- **User**: Usuarios admin
-- **LocalConfig**: Configuración del local
-- **Categoria**: Categorías de productos
-- **Producto**: Productos del local
-- **Pedido**: Historial de pedidos (futuro)
+- **User**: Usuarios del sistema
+- **Local**: Información de cada local comercial (uno por usuario)
+- **Invitation**: Códigos de invitación para registro
+- **Categoria**: Categorías de productos (por local)
+- **Producto**: Productos del local (por local)
+- **Pedido**: Historial de pedidos (por local)
 
 ### Migración
 
@@ -143,6 +146,8 @@ La base de datos se crea automáticamente con el schema de Prisma. Asegúrate de
 
 ### 1. Administración
 - Dashboard con estadísticas
+- Sistema de invitaciones con códigos únicos
+- Gestión de usuarios (solo admins)
 - Configuración completa del local
 - Gestión de categorías con validación
 - Gestión de productos con imágenes
@@ -165,6 +170,12 @@ La base de datos se crea automáticamente con el schema de Prisma. Asegúrate de
 - Plantilla personalizable de mensaje
 - Generación automática de link WhatsApp
 - Envío directo del pedido
+
+### 5. Sistema Multi-Local
+- Cada usuario tiene su propio local
+- URLs únicas por local: `/local/[slug]`
+- Aislamiento completo de datos
+- Auto-formato de slug (espacios → guiones)
 
 ## 🚀 Deployment en Vercel
 
@@ -217,6 +228,8 @@ git push -u origin main
 - Las rutas admin están protegidas con middleware
 - Las sesiones se gestionan con cookies seguras
 - Variables de entorno para datos sensibles
+- Sistema de invitaciones con códigos únicos
+- Restricción de acceso a funcionalidades admin
 
 ## 🎨 Personalización
 

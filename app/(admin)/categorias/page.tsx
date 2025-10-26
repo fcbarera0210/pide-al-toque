@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { getCategorias, createCategoria, updateCategoria, deleteCategoria } from '@/app/actions/categorias'
+import { useLocal } from '../locals-context'
 
 interface Categoria {
   id: string
@@ -11,6 +12,7 @@ interface Categoria {
 }
 
 export default function CategoriasPage() {
+  const { local } = useLocal()
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
@@ -19,12 +21,16 @@ export default function CategoriasPage() {
   const [formData, setFormData] = useState({ nombre: '' })
 
   useEffect(() => {
-    loadCategorias()
-  }, [])
+    if (local?.id) {
+      loadCategorias()
+    }
+  }, [local?.id])
 
   const loadCategorias = async () => {
+    if (!local?.id) return
+    
     setLoading(true)
-    const result = await getCategorias()
+    const result = await getCategorias(local.id)
     if (result.error) {
       setMessage(`✗ ${result.error}`)
       setTimeout(() => setMessage(''), 3000)
@@ -37,6 +43,8 @@ export default function CategoriasPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     
+    if (!local?.id) return
+    
     if (!formData.nombre.trim()) {
       setMessage('✗ El nombre es obligatorio')
       setTimeout(() => setMessage(''), 3000)
@@ -47,7 +55,7 @@ export default function CategoriasPage() {
     
     if (editingId) {
       // UPDATE
-      const result = await updateCategoria(editingId, formData.nombre)
+      const result = await updateCategoria(local.id, editingId, formData.nombre)
       if (result.error) {
         setMessage(`✗ ${result.error}`)
       } else {
@@ -58,7 +66,7 @@ export default function CategoriasPage() {
       }
     } else {
       // CREATE
-      const result = await createCategoria(formData.nombre)
+      const result = await createCategoria(local.id, formData.nombre)
       if (result.error) {
         setMessage(`✗ ${result.error}`)
       } else {
@@ -78,11 +86,13 @@ export default function CategoriasPage() {
   }
 
   const handleDelete = async (id: string) => {
+    if (!local?.id) return
+    
     if (!confirm('¿Estás seguro de eliminar esta categoría?')) {
       return
     }
 
-    const result = await deleteCategoria(id)
+    const result = await deleteCategoria(local.id, id)
     if (result.error) {
       setMessage(`✗ ${result.error}`)
     } else {

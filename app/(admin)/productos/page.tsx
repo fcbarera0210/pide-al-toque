@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { getProductos, createProducto, updateProducto, deleteProducto } from '@/app/actions/productos'
 import { getCategorias } from '@/app/actions/categorias'
+import { useLocal } from '../locals-context'
 
 interface Producto {
   id: string
@@ -22,6 +23,7 @@ interface Categoria {
 }
 
 export default function ProductosPage() {
+  const { local } = useLocal()
   const [productos, setProductos] = useState<Producto[]>([])
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [loading, setLoading] = useState(false)
@@ -38,14 +40,18 @@ export default function ProductosPage() {
   })
 
   useEffect(() => {
-    loadData()
-  }, [])
+    if (local?.id) {
+      loadData()
+    }
+  }, [local?.id])
 
   const loadData = async () => {
+    if (!local?.id) return
+    
     setLoading(true)
     const [productosResult, categoriasResult] = await Promise.all([
-      getProductos(),
-      getCategorias(),
+      getProductos(local.id),
+      getCategorias(local.id),
     ])
     
     if (productosResult.productos) {
@@ -62,6 +68,8 @@ export default function ProductosPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
+    if (!local?.id) return
+    
     if (!formData.nombre.trim()) {
       setMessage('✗ El nombre es obligatorio')
       setTimeout(() => setMessage(''), 3000)
@@ -72,7 +80,7 @@ export default function ProductosPage() {
 
     if (editingId) {
       // UPDATE
-      const result = await updateProducto(editingId, {
+      const result = await updateProducto(local.id, editingId, {
         nombre: formData.nombre,
         descripcion: formData.descripcion || null,
         precio: formData.precio,
@@ -90,7 +98,7 @@ export default function ProductosPage() {
       }
     } else {
       // CREATE
-      const result = await createProducto({
+      const result = await createProducto(local.id, {
         nombre: formData.nombre,
         descripcion: formData.descripcion || null,
         precio: formData.precio,
@@ -124,11 +132,13 @@ export default function ProductosPage() {
   }
 
   const handleDelete = async (id: string) => {
+    if (!local?.id) return
+    
     if (!confirm('¿Estás seguro de eliminar este producto?')) {
       return
     }
 
-    const result = await deleteProducto(id)
+    const result = await deleteProducto(local.id, id)
     if (result.error) {
       setMessage(`✗ ${result.error}`)
     } else {

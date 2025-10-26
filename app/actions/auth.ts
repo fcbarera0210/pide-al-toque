@@ -2,6 +2,7 @@
 
 import { login, createUser } from '@/lib/auth'
 import { createSession, deleteSession } from '@/lib/session'
+import { query } from '@/lib/db'
 import { redirect } from 'next/navigation'
 
 export async function signInAction(email: string, password: string) {
@@ -41,5 +42,34 @@ export async function signUpAction(email: string, password: string) {
 export async function signOutAction() {
   await deleteSession()
   redirect('/login')
+}
+
+export async function createLocalForUser(userId: string, slug: string, name: string) {
+  try {
+    // Verificar si el slug ya existe
+    const existing = await query('SELECT id FROM "Local" WHERE slug = $1', [slug])
+    
+    if (existing.rows.length > 0) {
+      return { success: false, error: 'Este slug ya está en uso' }
+    }
+
+    // Crear el local
+    const result = await query(`
+      INSERT INTO "Local" (id, "userId", slug, nombre, whatsapp, "metodosPago", "createdAt", "updatedAt")
+      VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5::jsonb, NOW(), NOW())
+      RETURNING *
+    `, [
+      userId,
+      slug,
+      name,
+      '5400000000',
+      JSON.stringify(['Transferencia', 'Efectivo'])
+    ])
+
+    return { success: true, local: result.rows[0] }
+  } catch (error) {
+    console.error('Error creando local:', error)
+    return { success: false, error: 'Error al crear el local' }
+  }
 }
 
