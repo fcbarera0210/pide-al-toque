@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<body>
+<canvas id="canvas192" width="192" height="192"></canvas>
+<canvas id="canvas512" width="512" height="512"></canvas>
+<script>
+const colors = { green: '#16a34a', white: '#ffffff' };
+
+function drawIcon(canvas, text) {
+  const ctx = canvas.getContext('2d');
+  const size = canvas.width;
+  
+  // Fondo verde
+  ctx.fillStyle = colors.green;
+  ctx.fillRect(0, 0, size, size);
+  
+  // Texto blanco
+  ctx.fillStyle = colors.white;
+  ctx.font = `bold ${size / 3}px Arial`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('PAT', size / 2, size / 2);
+}
+
+drawIcon(document.getElementById('canvas192'), 'PAT');
+drawIcon(document.getElementById('canvas512'), 'PAT');
+</script>
+</body>
+</html>
